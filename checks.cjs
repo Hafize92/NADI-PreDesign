@@ -6,6 +6,24 @@ const close=(a,b,eps=1e-7)=>assert.ok(Math.abs(a-b)<eps,a+' vs '+b)
 const earthDrain={designer:'QA',area:.547,stationId:'3628001',station:'Pintu Kaw. Pulau Kertam',lambda:50.024,kappa:.211,theta:.089,eta:.716,ari:2,c:.6,lo:64,so:1,horton:.035,lch:195.6,vtravel:1,gradient:500,base:1,sideSlope:2,depth:.6,manning:.03}
 close(earth.calculate(earthDrain).tc,18.24)
 const trap={...earthDrain,tc:18.24,storageDepth:1,baseLength:12,baseWidth:4,embankmentHeight:.15,spillwayWidth:2,spillwayHead:.2,spillwayManning:.03,exitSlope:4.2,outletProtection:'Rock / riprap'}
+// Fixed geometry preserves imported dimensions. Automatic sizing checks both limits.
+const fixed=calcTrap({...trap,storageDepth:1.2})
+close(fixed.ratio,16.8/8.8)
+assert.equal(fixed.checks.ratio,false)
+const automatic={...trap,baseLength:''}
+for(const [storageDepth,length] of [[1,12],[1.2,12.8],[1.5,14]]){
+ const r=calcTrap({...automatic,storageDepth})
+ close(r.l,length);close(r.ratio,2)
+ assert.ok(r.checks.storage&&r.checks.ratio)
+ assert.equal(r.checks.quality,false)
+ assert.equal(r.pass,false)
+ assert.equal(r.visualFail,false)
+ assert.ok(calcTrap({...automatic,storageDepth,baseLength:r.screenLength}).checks.quality)
+}
+const byVolume=calcTrap({...automatic,area:1})
+assert.ok(byVolume.ratio>2&&byVolume.v>=125)
+assert.ok(calcTrap({...automatic,area:1,baseLength:byVolume.l-.01}).v<125)
+assert.equal(calcTrap({...automatic,storageDepth:''}).valid,false)
 const t=calcTrap(trap)
 close(t.v,85.33333333);close(t.Sc,1.77744459);close(t.Ve,1.42433,.00001);close(t.i,158.706,.001);
 close(t.ae,.3282);close(t.quality,164.1);assert.equal(t.pass,false)
